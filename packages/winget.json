@@ -35,6 +35,7 @@
                 { "PackageIdentifier": "karlstav.cava" },
                 { "PackageIdentifier": "RamenSoftware.Windhawk" },
                 { "PackageIdentifier": "Spotify.Spotify" },
+                { "PackageIdentifier": "Obsidian.Obsidian" },
                 { "PackageIdentifier": "SlackTechnologies.Slack" },
                 { "PackageIdentifier": "Microsoft.Teams" },
                 { "PackageIdentifier": "Google.Chrome.EXE" },
