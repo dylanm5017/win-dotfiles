@@ -27,7 +27,7 @@ diagnostics/debloat. Everything here is reversible — `winsmooth` backs up what
 
 ## Disable built-in AI
 
-- `windows\disable-ai.ps1` turns off Windows 11's built-in AI: removes the Copilot app and taskbar button, and disables Windows Recall, Click to Do, Windows Copilot, Edge Copilot (sidebar, page context, Compose), and AI in Search/Notepad. It self-elevates (machine policies live under HKLM); add `-RemoveRecallFeature` to also strip Recall as a Windows optional feature.
+- `windows\disable-ai.ps1` turns off Windows 11's built-in AI: removes the Copilot app (both the Store package and the Edge-based Win32 install that Microsoft's updaters push back, which it also blocks via `DisallowRun`) and taskbar button, and disables Windows Recall, Click to Do, Windows Copilot, Edge Copilot (sidebar, page context, Compose), and AI in Search/Notepad. It self-elevates (machine policies live under HKLM); add `-RemoveRecallFeature` to also strip Recall as a Windows optional feature.
 - `windows\enable-ai.ps1` reverses it: clears the policies and restores the per-user toggles to their AI-on defaults. It does not reinstall the Copilot app (use the Microsoft Store) and does not re-add the Recall feature if it was removed.
 - Sign out or restart for the policy changes to take full effect. App-level generative features (Paint Cocreator, Photos generative fill) have no clean policy and are not covered.
 

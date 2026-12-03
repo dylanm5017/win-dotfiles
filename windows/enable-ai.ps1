@@ -60,6 +60,17 @@ Remove-Reg $ED  'CopilotPageContext'
 Remove-Reg $ED  'ComposeInlineEnabled'
 Remove-Reg $EX  'DisableSearchBoxSuggestions'
 
+$DR = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+$drList = "$DR\DisallowRun"
+if (Test-Path $drList) {
+    (Get-ItemProperty $drList).PSObject.Properties |
+        Where-Object { $_.Name -match '^\d+$' -and $_.Value -eq 'copilotapp.exe' } |
+        ForEach-Object { Remove-ItemProperty -Path $drList -Name $_.Name -Force }
+    Write-Host "  OK   removed DisallowRun copilotapp.exe" -ForegroundColor Green
+    $left = (Get-ItemProperty $drList).PSObject.Properties | Where-Object Name -match '^\d+$'
+    if (-not $left) { Remove-Reg $DR 'DisallowRun' }
+}
+
 Write-Host "`nRestoring per-user toggles (AI on)" -ForegroundColor Cyan
 Set-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowCopilotButton' 1
 Set-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings'    'IsAIEnabled'       1

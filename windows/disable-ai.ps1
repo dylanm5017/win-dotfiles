@@ -80,6 +80,34 @@ if ($pkg) {
     Write-Host "  --   Microsoft.Copilot not installed" -ForegroundColor DarkGray
 }
 
+# The Edge-based Copilot (Program Files (x86)\Microsoft\Copilot) is a separate Win32 install that
+# arrives via Microsoft's updaters and autostarts with --win-session-start; TurnOffWindowsCopilot
+# does not stop it, and Home has no AppLocker, so uninstall it and DisallowRun the exe.
+$cpKey = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Copilot'
+$cpUninstall = (Get-ItemProperty $cpKey -ErrorAction SilentlyContinue).UninstallString
+if ($cpUninstall -and $cpUninstall -match '^"([^"]+)"\s*(.*)$') {
+    Get-Process copilotapp, copilotapphost -ErrorAction SilentlyContinue | Stop-Process -Force
+    $p = Start-Process -FilePath $Matches[1] -ArgumentList "$($Matches[2]) --force-uninstall" -Wait -PassThru
+    if (Test-Path $cpKey) {
+        Write-Host "  FAIL Edge-based Copilot still installed (exit $($p.ExitCode))" -ForegroundColor Red
+    } else {
+        Write-Host "  OK   Edge-based Copilot uninstalled" -ForegroundColor Green
+    }
+} else {
+    Write-Host "  --   Edge-based Copilot not installed" -ForegroundColor DarkGray
+}
+
+$DR = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+Set-Reg $DR 'DisallowRun' 1
+$drList = "$DR\DisallowRun"
+if (-not (Test-Path $drList)) { New-Item -Path $drList -Force | Out-Null }
+$drVals = (Get-ItemProperty $drList).PSObject.Properties | Where-Object Name -match '^\d+$'
+if ($drVals.Value -notcontains 'copilotapp.exe') {
+    $next = 1 + (@($drVals.Name | ForEach-Object { [int]$_ }) + 0 | Measure-Object -Maximum).Maximum
+    New-ItemProperty -Path $drList -Name "$next" -Value 'copilotapp.exe' -PropertyType String -Force | Out-Null
+}
+Write-Host "  OK   DisallowRun copilotapp.exe" -ForegroundColor Green
+
 if ($RemoveRecallFeature) {
     Write-Host "`nRecall optional feature" -ForegroundColor Cyan
     try {
