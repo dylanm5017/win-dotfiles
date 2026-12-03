@@ -281,7 +281,7 @@
           "initial_workspace_rules": [
             {
               "kind": "Exe",
-              "id": "MySQLWorkbench.exe",
+              "id": "MySQL Workbench.exe",
               "matching_strategy": "Equals"
             },
             {
