@@ -16,7 +16,6 @@
                 { "PackageIdentifier": "Git.Git" },
                 { "PackageIdentifier": "GitHub.cli" },
                 { "PackageIdentifier": "CoreyButler.NVMforWindows" },
-                { "PackageIdentifier": "OpenJS.NodeJS.LTS" },
                 { "PackageIdentifier": "Microsoft.DotNet.SDK.8" },
                 { "PackageIdentifier": "Microsoft.DotNet.SDK.9" },
                 { "PackageIdentifier": "Microsoft.DotNet.SDK.10" },
@@ -40,7 +39,7 @@
                 { "PackageIdentifier": "Microsoft.Teams" },
                 { "PackageIdentifier": "Google.Chrome.EXE" },
                 { "PackageIdentifier": "Mozilla.Firefox" },
-                { "PackageIdentifier": "th-ch.YouTubeMusic" }
+                { "PackageIdentifier": "Ytmdesktop.Ytmdesktop" }
             ]
         }
     ]
