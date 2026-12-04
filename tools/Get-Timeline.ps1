@@ -15,7 +15,8 @@
     are optional: '11-13 06:00', '11/13 6am', '06:00', 'yesterday 18:30' or '2026-11-13 06:00'. A date alone
     means noon. Without a year or a date it is the most recent match.
 .PARAMETER Kind
-    power, update, install, driver, service, crash, audio, security or change.
+    power, update, install, remove, driver, service, crash, audio, security or change. install shows only
+    installs; remove shows every uninstall, whether the installer logged it or a snapshot noticed it.
 .PARAMETER All
     Include routine noise (Defender definitions, virtual adapters, installer reconfigurations).
 .PARAMETER Plain
@@ -39,7 +40,7 @@ param(
     [ValidateRange(1, 365)][int]$Days = 2,
     [string]$Around,
     [ValidateRange(1, 168)][int]$Hours = 6,
-    [ValidateSet('power', 'update', 'install', 'driver', 'service', 'crash', 'audio', 'security', 'change')][string[]]$Kind,
+    [ValidateSet('power', 'update', 'install', 'remove', 'driver', 'service', 'crash', 'audio', 'security', 'change')][string[]]$Kind,
     [string]$Match,
     [switch]$All,
     [switch]$Plain,
@@ -107,6 +108,15 @@ function New-TimelineEvent {
     }
     [PSCustomObject]@{ Time = $Time; Kind = $Kind; Subject = $Subject; Detail = $Detail; Noise = [bool]$Noise }
 }
+
+function Get-EventAction {
+    # Installs and snapshot changes record both directions under one kind; this tells them apart for display.
+    param($Event)
+    if ($Event.Kind -eq 'install') { if ($Event.Detail -match '^removed') { 'removed' } elseif ($Event.Detail -match '^installed') { 'added' } }
+    elseif ($Event.Kind -eq 'change') { if ($Event.Detail -match '^added') { 'added' } elseif ($Event.Detail -match '^removed') { 'removed' } else { 'changed' } }
+}
+
+function Get-EventLabel($Event) { if ($Event.Kind -eq 'install' -and (Get-EventAction $Event) -eq 'removed') { 'remove' } else { $Event.Kind } }
 
 function Get-EventField {
     param($Event)
@@ -345,7 +355,20 @@ function Compare-TimelineSnapshot {
         $new = ConvertTo-Map $newValue
         # A populated section that comes back empty is a failed read, not a mass removal.
         if ($old.Count -gt 5 -and $new.Count -eq 0) { continue }
-        foreach ($key in @($old.Keys) + @($new.Keys) | Sort-Object -Unique) {
+        # Some apps carry their version in the name, so an upgrade looks like one removed and one added.
+        $renamed = @{}
+        $versionless = { param($k) $k -replace '\d+(\.\d+)+', '#' }
+        $gone = @($old.Keys | Where-Object { -not $new.ContainsKey($_) } | Group-Object { & $versionless $_ } | Where-Object Count -eq 1)
+        $came = @($new.Keys | Where-Object { -not $old.ContainsKey($_) } | Group-Object { & $versionless $_ } | Where-Object Count -eq 1)
+        foreach ($g in $gone) {
+            $match = $came | Where-Object Name -eq $g.Name
+            if ($match -and $g.Name -match '#') {
+                $from = $g.Group[0]; $to = $match.Group[0]
+                $renamed[$from] = $true; $renamed[$to] = $true
+                New-TimelineEvent $time change "$section`: $to" "$(if ($old[$from]) { $old[$from] } else { $from }) -> $(if ($new[$to]) { $new[$to] } else { $to }) (renamed from $from) [since $since]"
+            }
+        }
+        foreach ($key in @($old.Keys) + @($new.Keys) | Sort-Object -Unique | Where-Object { -not $renamed[$_] }) {
             $detail = if (-not $old.ContainsKey($key)) { "added$(if ($new[$key]) { ": $($new[$key])" })" }
             elseif (-not $new.ContainsKey($key)) { "removed$(if ($old[$key]) { " (was $($old[$key]))" })" }
             elseif ($old[$key] -cne $new[$key]) { "$($old[$key]) -> $($new[$key])" }
@@ -408,7 +431,7 @@ function Format-Span([timespan]$Span) {
     "$([int][math]::Floor($Span.TotalSeconds))s"
 }
 
-$timelineColors = @{ power = '1;37'; update = '34'; install = '34'; driver = '35'; service = '35'; crash = '31'; audio = '36'; security = '1;31'; change = '33' }
+$timelineColors = @{ power = '1;37'; update = '34'; install = '34'; driver = '35'; service = '35'; crash = '31'; audio = '36'; security = '1;31'; change = '33'; remove = '95' }
 
 function Get-TimelineGraph {
     # Draws the rows like git log --graph. The trunk is the machine: solid while on, dotted while off. Lane 1 is
@@ -468,7 +491,8 @@ function Get-TimelineGraph {
         else {
             # Anything logged means the machine is running, whatever the last power event said.
             $off = $false
-            $glyph = Paint $glyphs[$row.Kind] $timelineColors[$row.Kind]
+            $action = Get-EventAction $row
+            $glyph = if ($action -eq 'removed') { Paint '−' $timelineColors.remove } elseif ($action -eq 'added') { Paint '+' $timelineColors[$row.Kind] } else { Paint $glyphs[$row.Kind] $timelineColors[$row.Kind] }
             if ($open[$lane]) {
                 $graph = Paint '│' '1;37'
                 for ($i = 1; $i -lt $lane; $i++) { $graph += if ($open[$i]) { ' ' + (Paint '│' $laneCode[$i]) } else { '  ' } }
@@ -487,7 +511,8 @@ function Get-TimelineGraph {
         # 7 graph columns, then two spaces, the time, two spaces and the padded kind.
         $room = [math]::Max(10, $Width - 28)
         if ($text.Length -gt $room) { $text = $text.Substring(0, $room - 1) + '…' }
-        $graph + '  ' + (Paint $row.Time.ToString('HH:mm:ss') '90') + '  ' + (Paint $row.Kind.PadRight(8) $timelineColors[$row.Kind]) + ' ' + $text
+        $label = Get-EventLabel $row
+        $graph + '  ' + (Paint $row.Time.ToString('HH:mm:ss') '90') + '  ' + (Paint $label.PadRight(8) $(if ((Get-EventAction $row) -eq 'removed') { $timelineColors.remove } else { $timelineColors[$row.Kind] })) + ' ' + $text
         $last = if ($row.Last -gt $row.Time) { $row.Last } else { $row.Time }
     }
 
@@ -588,7 +613,13 @@ if ($PSBoundParameters.ContainsKey('Around')) {
 $logged = @(Get-LoggedEvent -Start $start.AddDays(-1) -End $end | Where-Object { $_.Time -ge $start })
 $events = @(Join-TimelineEvent -Events ($logged + @(Read-TimelineArchive -Start $start -End $end)))
 if (-not $All) { $events = @($events | Where-Object { -not $_.Noise }) }
-if ($Kind) { $events = @($events | Where-Object { $_.Kind -in $Kind }) }
+if ($Kind) {
+    # install means installs only and remove means every removal, installer-logged or seen in a snapshot.
+    $events = @($events | Where-Object {
+            $removed = (Get-EventAction $_) -eq 'removed'
+            ('remove' -in $Kind -and $removed) -or ($_.Kind -in $Kind -and -not ($_.Kind -eq 'install' -and $removed))
+        })
+}
 if ($Match) { $events = @($events | Where-Object { "$($_.Subject) $($_.Detail)" -match $Match }) }
 if ($Raw) { return $events }
 
@@ -605,7 +636,8 @@ if ($Plain) {
         $room = $width - 20
         if ($text.Length -gt $room) { $text = $text.Substring(0, $room - 1) + '…' }
         Write-Host "  $($row.Time.ToString('HH:mm:ss'))  " -NoNewline -ForegroundColor DarkGray
-        Write-Host "$([char]27)[$($timelineColors[$row.Kind])m$($row.Kind.PadRight(8))$([char]27)[0m $text"
+        $code = if ((Get-EventAction $row) -eq 'removed') { $timelineColors.remove } else { $timelineColors[$row.Kind] }
+        Write-Host "$([char]27)[${code}m$((Get-EventLabel $row).PadRight(8))$([char]27)[0m $text"
     }
 }
 elseif ($rows) {
