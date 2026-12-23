@@ -187,6 +187,29 @@ function mv {
     Move-Item -Confirm @args
 }
 
+function setenv {
+    # The value is only ever prompted for, so a pasted key never reaches the command history.
+    [CmdletBinding()]
+    param([Parameter(Mandatory, Position = 0)][ValidatePattern('^[A-Za-z_][A-Za-z0-9_]*$')][string]$Name)
+
+    if ($Name -eq 'Path') {
+        Write-Warning 'setenv replaces the whole value, so it will not touch Path.'
+        return
+    }
+
+    $value = ([string](Read-Host "Paste value for $Name" -MaskInput)).Trim()
+    if (-not $value) {
+        # An accidental Enter would otherwise blank out the saved value.
+        Write-Warning "Nothing entered; $Name was not changed."
+        return
+    }
+
+    $verb = if ($null -ne [Environment]::GetEnvironmentVariable($Name, 'User')) { 'Updated' } else { 'Saved' }
+    [Environment]::SetEnvironmentVariable($Name, $value, 'User')
+    Set-Item -LiteralPath "Env:$Name" -Value $value
+    Write-Host "$verb $Name ($($value.Length) characters). Ready in this shell; restart other open apps to pick it up." -ForegroundColor Green
+}
+
 function mkcd {
     param([Parameter(Mandatory)][string]$Path)
 

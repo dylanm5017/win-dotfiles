@@ -963,6 +963,7 @@ function Get-WinDotfilesCommandCatalog {
         New-WinDotfilesCommandInfo 'Dev Utilities' 'repostat' 'Show branch and dirty status for child Git repos.' 'repostat'
         New-WinDotfilesCommandInfo 'Dev Utilities' 'foreachrepo' 'Run a command in each child Git repo.' 'foreachrepo "git status"'
         New-WinDotfilesCommandInfo 'Dev Utilities' 'note' 'Append a quick timestamped note to ~/notes.txt.' 'note "remember this"'
+        New-WinDotfilesCommandInfo 'Dev Utilities' 'setenv' 'Save a user environment variable from a masked prompt.' 'setenv MY_API_KEY'
         New-WinDotfilesCommandInfo 'Dev Utilities' 'pkglist' 'Regenerate packages/scoop.json from the installed Scoop apps.' 'pkglist'
         New-WinDotfilesCommandInfo 'Dev Utilities' 'td' 'Calculate one or more time ranges.' 'td 9:15-10:45 11-12:30'
 

@@ -137,6 +137,7 @@ it is gitignored and takes precedence over the committed example when present.
 - `workon` jumps to a project, records the last selection, and runs `git status`.
 - Native tab completion is wired for `gh`, `winget`, `dotnet`, and `rustup` (plus `scoop`/`git` when `scoop-completion`/`posh-git` are installed). `gh` and `rustup` completion scripts are cached under the cache root; run `Update-WinDotfilesCompletions` after upgrading those tools. (`npm` has no native PowerShell completion — use `nr`.)
 - `gitdefaults` sets friction-reducing global Git defaults only when unset: `rebase.autostash`, `push.autoSetupRemote`, `fetch.prune`, `help.autocorrect=prompt`.
+- `setenv <NAME>` prompts for a value with masked input, saves it as a user environment variable, and sets it in the current shell.
 - `mkcd <dir>` creates a directory and enters it; `touch <file>` creates or bumps a file.
 - `proj-audit` reports, per registered project, whether it has a README, `.gitignore`, `.editorconfig`, `.nvmrc` (Node), and a `verify`/`test`/`build` script (Node). `scaffold <editorconfig|gitignore|readme>` copies the matching template from `templates/` into the current (or `-Path`) project on demand.
 
